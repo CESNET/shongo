@@ -2,16 +2,20 @@
 #
 # Check Shongo applications. Can be used in nagios NRPE plugin.
 #
-#   check_shongo.sh <connector|controller|client_web>
+#   shongo-check.sh [-c <controller-host>] [-s] [shongo-controller|shongo-connector <agents>|shongo-client-web]
+#
+#   -c <host>   controller host (default: 127.0.0.1)
+#   -s          connect to the controller over SSL (when <rpc> has <ssl-key-store> configured)
 #
 
 BIN=$(dirname $0)
 
 CONTROLLER=127.0.0.1
+SSL=""
 
 function check_controller
 {
-    RESULT=$($BIN/shongo-client-cli.sh --connect $CONTROLLER --scripting --cmd "status" 2>&1)
+    RESULT=$($BIN/shongo-client-cli.sh $SSL --connect $CONTROLLER --scripting --cmd "status" 2>&1)
     if echo $RESULT | grep -s '"status"\s*:\s*"AVAILABLE"' > /dev/null; then
         echo "OK (controller available at '$CONTROLLER' for domain '`echo $RESULT | sed -s 's/^.\+"name" : "\([^"]\+\)".\+$/\1/'`')"
         exit 0
@@ -25,7 +29,7 @@ function check_controller
 function check_connector
 {
     AGENTS=$(echo $1 | sed -s 's/,/ /g')
-    RESULT=$($BIN/shongo-client-cli.sh --connect $CONTROLLER --scripting --cmd "list-connectors" 2>&1)
+    RESULT=$($BIN/shongo-client-cli.sh $SSL --connect $CONTROLLER --scripting --cmd "list-connectors" 2>&1)
     if [[ $RESULT != *[* ]]; then
         echo "FAILED (controller not available at '$CONTROLLER')"
         echo $RESULT
@@ -72,10 +76,13 @@ function check_client_web
 }
 
 OPTIND=0
-while getopts "c:" option; do
+while getopts "c:s" option; do
 case $option in
     c)
         CONTROLLER=$OPTARG
+        ;;
+    s)
+        SSL="-ssl"
         ;;
     esac
 done
