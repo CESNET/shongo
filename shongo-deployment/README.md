@@ -87,4 +87,6 @@ Use the following command to run Command-Line Client:
 
 Use the following command to check status of Shongo component (useful for Nagios NRPE plugin):
 
-    bin/shongo-check.sh [shongo-connector|shongo-controller|shongo-client-web]
+    bin/shongo-check.sh [-c <controller-host>] [-s] [shongo-connector <agents>|shongo-controller|shongo-client-web]
+
+Use `-s` when the controller's XML-RPC uses SSL (`<ssl-key-store>` in `<rpc>` of `shongo-controller.cfg.xml`).
