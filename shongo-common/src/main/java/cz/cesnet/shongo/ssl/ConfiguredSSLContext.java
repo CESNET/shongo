@@ -85,22 +85,32 @@ public class ConfiguredSSLContext
      */
     private synchronized void initContext(String protocol)
     {
+        // Create SSL context
+        javax.net.ssl.SSLContext newContext;
         try {
-            // Create SSL context
-            javax.net.ssl.SSLContext newContext = javax.net.ssl.SSLContext.getInstance(protocol);
+            newContext = javax.net.ssl.SSLContext.getInstance(protocol);
             newContext.init(null, new javax.net.ssl.TrustManager[]{trustManager}, new SecureRandom());
-            context = newContext;
-            this.protocol = protocol;
-
-            // Set it as default context
-            SSLContext.setDefault(context);
-            javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(context.getSocketFactory());
-            javax.net.ssl.HttpsURLConnection.setDefaultHostnameVerifier(hostnameVerifier);
         }
         catch (Exception exception) {
             throw new RuntimeException("Failed to initialize SSL context for protocol '" + protocol + "'.",
                     exception);
         }
+
+        // Known protocol names may still be disabled by the JVM (jdk.tls.disabledAlgorithms in java.security,
+        // e.g., SSLv3, TLSv1 and TLSv1.1), which would make every handshake fail later
+        String[] enabledProtocols = newContext.getDefaultSSLParameters().getProtocols();
+        if (enabledProtocols.length == 0) {
+            throw new RuntimeException("SSL context for protocol '" + protocol + "' has no enabled protocol"
+                    + " (it is probably disabled by jdk.tls.disabledAlgorithms in the JVM's java.security).");
+        }
+        logger.debug("SSL context for protocol '{}' enables {}.", protocol, Arrays.toString(enabledProtocols));
+        context = newContext;
+        this.protocol = protocol;
+
+        // Set it as default context
+        SSLContext.setDefault(context);
+        javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(context.getSocketFactory());
+        javax.net.ssl.HttpsURLConnection.setDefaultHostnameVerifier(hostnameVerifier);
     }
 
 
