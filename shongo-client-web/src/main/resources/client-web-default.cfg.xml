@@ -69,12 +69,14 @@
     </recaptcha>
 
     <!-- SSL configuration -->
-    <!--<ssl>-->
+    <ssl>
+        <!-- SSL/TLS protocol for outgoing connections (TLSv1.3 still falls back to TLSv1.2, use TLSv1.2 to stay on 1.2) -->
+        <protocol>TLSv1.3</protocol>
         <!-- Mapping source hostname to different target hostname for certificate hostname verification -->
         <!--<mapped-hostname source="illegal-host-name" target="corrected-host-name"/>-->
         <!-- Trusted hostname for certificate hostname verification -->
         <!--<trusted-hostname>host-name</trusted-hostname>-->
-    <!--</ssl>-->
+    </ssl>
 
     <!-- tags configuration -->
     <!--<tags>-->

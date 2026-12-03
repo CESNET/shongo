@@ -40,6 +40,18 @@ public class ConfiguredSSLContext
     public static final String SSL_MAPPED_HOSTNAME = "ssl.mapped-hostname";
     public static final String SSL_TRUSTED_HOSTNAME = "ssl.trusted-hostname";
 
+    /**
+     * Configuration of SSL/TLS protocol which is passed to {@link SSLContext#getInstance(String)}
+     * (e.g., "TLSv1.3", which on current JVMs also enables fallback to TLSv1.2, or "TLSv1.2" to stay on TLSv1.2).
+     * The default value is set in the applications' *-default.cfg.xml files.
+     */
+    public static final String SSL_PROTOCOL = "ssl.protocol";
+
+    /**
+     * Protocol used until {@link #loadConfiguration} sets {@link #SSL_PROTOCOL}: the JVM's own choice.
+     */
+    private static final String JVM_DEFAULT_SSL_PROTOCOL = "TLS";
+
     private TrustManager trustManager;
 
     private HostnameVerifier hostnameVerifier;
@@ -47,25 +59,58 @@ public class ConfiguredSSLContext
     private javax.net.ssl.SSLContext context;
 
     /**
+     * Protocol of the {@link #context}.
+     */
+    private String protocol;
+
+    /**
      * Constructor.
      */
     public ConfiguredSSLContext()
     {
         try {
-            // Create SSL context
             hostnameVerifier = new HostnameVerifier();
             trustManager = new TrustManager();
-            context = javax.net.ssl.SSLContext.getInstance("TLSv1.2");
-            context.init(null, new javax.net.ssl.TrustManager[]{trustManager}, new SecureRandom());
-
-            // Set it as default context
-            SSLContext.setDefault(context);
-            javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(context.getSocketFactory());
-            javax.net.ssl.HttpsURLConnection.setDefaultHostnameVerifier(hostnameVerifier);
         }
         catch (Exception exception) {
             throw new RuntimeException(exception);
         }
+        initContext(JVM_DEFAULT_SSL_PROTOCOL);
+    }
+
+    /**
+     * (Re-)create {@link #context} for given {@code protocol} and set it as the JVM default.
+     *
+     * @param protocol to be passed to {@link SSLContext#getInstance(String)}
+     */
+    private synchronized void initContext(String protocol)
+    {
+        // Create SSL context
+        javax.net.ssl.SSLContext newContext;
+        try {
+            newContext = javax.net.ssl.SSLContext.getInstance(protocol);
+            newContext.init(null, new javax.net.ssl.TrustManager[]{trustManager}, new SecureRandom());
+        }
+        catch (Exception exception) {
+            throw new RuntimeException("Failed to initialize SSL context for protocol '" + protocol + "'.",
+                    exception);
+        }
+
+        // Known protocol names may still be disabled by the JVM (jdk.tls.disabledAlgorithms in java.security,
+        // e.g., SSLv3, TLSv1 and TLSv1.1), which would make every handshake fail later
+        String[] enabledProtocols = newContext.getDefaultSSLParameters().getProtocols();
+        if (enabledProtocols.length == 0) {
+            throw new RuntimeException("SSL context for protocol '" + protocol + "' has no enabled protocol"
+                    + " (it is probably disabled by jdk.tls.disabledAlgorithms in the JVM's java.security).");
+        }
+        logger.debug("SSL context for protocol '{}' enables {}.", protocol, Arrays.toString(enabledProtocols));
+        context = newContext;
+        this.protocol = protocol;
+
+        // Set it as default context
+        SSLContext.setDefault(context);
+        javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(context.getSocketFactory());
+        javax.net.ssl.HttpsURLConnection.setDefaultHostnameVerifier(hostnameVerifier);
     }
 
 
@@ -143,6 +188,12 @@ public class ConfiguredSSLContext
     public void loadConfiguration(HierarchicalConfiguration configuration)
     {
         ConfiguredSSLContext configuredSSLContext = ConfiguredSSLContext.getInstance();
+        String protocol = configuration.getString(SSL_PROTOCOL);
+        if (protocol != null && !protocol.trim().isEmpty() && !protocol.trim().equals(configuredSSLContext.protocol)) {
+            protocol = protocol.trim();
+            logger.info("Configuring SSL context to use protocol '{}'.", protocol);
+            configuredSSLContext.initContext(protocol);
+        }
         for (HierarchicalConfiguration mapping : configuration.configurationsAt(SSL_MAPPED_HOSTNAME)) {
             String source = mapping.getString("[@source]");
             String target = mapping.getString("[@target]");

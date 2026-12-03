@@ -512,6 +512,13 @@ service postgresql restart
             Specifies mapping from <code>source</code> hostname to <code>target</code> hostname for hostname verification.
         </para></listitem>
     </varlistentry>
+    <varlistentry>
+        <term>OPTIONAL <code>ssl/protocol</code></term>
+        <listitem><para>
+            Specifies SSL/TLS protocol used for outgoing connections (default <code>TLSv1.3</code>).
+            With <code>TLSv1.3</code> the JVM still falls back to TLSv1.2 for servers without TLSv1.3 support; use <code>TLSv1.2</code> to stay on TLSv1.2.
+        </para></listitem>
+    </varlistentry>
 </variablelist>
 <para>
     <emphasis role="bold">Example:</emphasis>
@@ -519,6 +526,7 @@ service postgresql restart
 <ssl>
     <mapped-hostname source="shongo-auth-dev.cesnet.cz" target="hroch.cesnet.cz"/>
     <trusted-hostname>shongo-auth.cesnet.cz</trusted-hostname>
+    <protocol>TLSv1.3</protocol>
 </ssl>
 ]]></screen>
 </para>
@@ -710,6 +718,13 @@ service postgresql restart
             Specifies mapping from <code>source</code> hostname to <code>target</code> hostname for hostname verification.
         </para></listitem>
     </varlistentry>
+    <varlistentry>
+        <term>OPTIONAL <code>ssl/protocol</code></term>
+        <listitem><para>
+            Specifies SSL/TLS protocol used for outgoing connections (default <code>TLSv1.3</code>).
+            With <code>TLSv1.3</code> the JVM still falls back to TLSv1.2 for servers without TLSv1.3 support; use <code>TLSv1.2</code> to stay on TLSv1.2.
+        </para></listitem>
+    </varlistentry>
 </variablelist>
 <para>
     <emphasis role="bold">Example:</emphasis>
@@ -717,6 +732,7 @@ service postgresql restart
 <ssl>
     <mapped-hostname source="shongo-auth-dev.cesnet.cz" target="hroch.cesnet.cz"/>
     <trusted-hostname>shongo-auth.cesnet.cz</trusted-hostname>
+    <protocol>TLSv1.3</protocol>
 </ssl>
 ]]></screen>
 </para>
@@ -1154,6 +1170,13 @@ service postgresql restart
             Specifies mapping from <code>source</code> hostname to <code>target</code> hostname for hostname verification.
         </para></listitem>
     </varlistentry>
+    <varlistentry>
+        <term>OPTIONAL <code>ssl/protocol</code></term>
+        <listitem><para>
+            Specifies SSL/TLS protocol used for outgoing connections (default <code>TLSv1.3</code>).
+            With <code>TLSv1.3</code> the JVM still falls back to TLSv1.2 for servers without TLSv1.3 support; use <code>TLSv1.2</code> to stay on TLSv1.2.
+        </para></listitem>
+    </varlistentry>
 </variablelist>
 <para>
     <emphasis role="bold">Example:</emphasis>
@@ -1161,6 +1184,7 @@ service postgresql restart
 <ssl>
     <mapped-hostname source="shongo-auth-dev.cesnet.cz" target="hroch.cesnet.cz"/>
     <trusted-hostname>shongo-auth.cesnet.cz</trusted-hostname>
+    <protocol>TLSv1.3</protocol>
 </ssl>
 ]]></screen>
 </para>
