@@ -31,24 +31,22 @@ for NAME in controller connector client-web; do
         SERVICES+=("$INSTANCE-$NAME.service")
     fi
 done
-TARGET="$INSTANCE.target"
-if [[ ${#SERVICES[@]} -eq 0 ]] && [[ ! -f "$UNIT_DIR/$TARGET" ]]; then
+UMBRELLA="$INSTANCE.service"
+if [[ ${#SERVICES[@]} -eq 0 ]] && [[ ! -f "$UNIT_DIR/$UMBRELLA" ]]; then
     echo "No systemd units of instance '$INSTANCE' found in $UNIT_DIR."
     exit 0
 fi
 
-if [[ -z "$ROOT" ]]; then
-    # Only the target is enabled (it pulls in the services). Never "systemctl disable" the
-    # services: they have the names of the init.d scripts, so systemd would also run
-    # "update-rc.d disable" on the old scripts and break the rollback.
-    if [[ -f "$UNIT_DIR/$TARGET" ]]; then
-        systemctl disable "$TARGET"
-    fi
-    systemctl stop "$TARGET" "${SERVICES[@]}"
-fi
 UNITS=("${SERVICES[@]}")
-if [[ -f "$UNIT_DIR/$TARGET" ]]; then
-    UNITS+=("$TARGET")
+if [[ -f "$UNIT_DIR/$UMBRELLA" ]]; then
+    UNITS+=("$UMBRELLA")
+fi
+
+if [[ -z "$ROOT" ]]; then
+    # Units have the names of the init.d scripts; SYSTEMCTL_SKIP_SYSV keeps systemctl from
+    # running "update-rc.d disable" on the old scripts, which would break the rollback
+    SYSTEMCTL_SKIP_SYSV=1 systemctl disable "${UNITS[@]}"
+    systemctl stop "${UNITS[@]}"
 fi
 for UNIT in "${UNITS[@]}"; do
     rm -f "$UNIT_DIR/$UNIT"
@@ -61,7 +59,7 @@ fi
 cat <<EOF
 
 To go back to the init.d scripts (if they exist):
-    chmod +x /etc/init.d/<old-scripts>
+    chmod +x /etc/init.d/$INSTANCE$(for U in "${SERVICES[@]}"; do echo -n " /etc/init.d/${U%.service}"; done)
     systemctl daemon-reload
-    /etc/init.d/<old-script> start
+    service $INSTANCE start
 EOF
