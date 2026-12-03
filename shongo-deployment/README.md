@@ -54,6 +54,11 @@ For each instance:
 Rollback: `service/shongo-uninstall-systemd.sh --instance NAME`, `chmod +x` the old scripts,
 `systemctl daemon-reload` and `service NAME start`.
 
+systemd 258 and newer (check `systemctl --version`) no longer runs init.d scripts at all, so
+there the units are the only way to run Shongo as a service and there is no rollback to init.d.
+Migrate before upgrading a server to such a systemd version, otherwise Shongo does not start
+after the upgrade.
+
 ## Installation (init.d, deprecated)
 
 To install Shongo use the following command:

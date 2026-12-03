@@ -66,6 +66,18 @@ if [[ -z "$ROOT" ]]; then
     systemctl daemon-reload
 fi
 
+# systemd 258+ does not run init.d scripts at all (SysV support was removed)
+SYSTEMD_VERSION=$(systemctl --version 2>/dev/null | awk 'NR==1 {print $2}')
+if [[ "$SYSTEMD_VERSION" =~ ^[0-9]+$ ]] && (( SYSTEMD_VERSION >= 258 )); then
+    cat <<EOF
+
+systemd $SYSTEMD_VERSION does not support init.d scripts, so there is nothing to go back to:
+instance "$INSTANCE" is now not managed and will not start on boot. Reinstall the units with
+shongo-install-systemd.sh (the old scripts can still be run directly, e.g. /etc/init.d/$INSTANCE start).
+EOF
+    exit 0
+fi
+
 cat <<EOF
 
 To go back to the init.d scripts (if they exist):
