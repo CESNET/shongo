@@ -4,13 +4,14 @@
 #
 #   shongo-check.sh [-c <controller-host>] [-s] [shongo-controller|shongo-connector <agents>|shongo-client-web]
 #
-#   -c <host>   controller host (default: 127.0.0.1)
+#   -c <host>   controller host (default: 127.0.0.1, with -s the fully qualified hostname,
+#               so it matches the controller's SSL certificate, as shongo-client-cli does)
 #   -s          connect to the controller over SSL (when <rpc> has <ssl-key-store> configured)
 #
 
 BIN=$(dirname $0)
 
-CONTROLLER=127.0.0.1
+CONTROLLER=""
 SSL=""
 
 function check_controller
@@ -87,6 +88,13 @@ case $option in
     esac
 done
 shift $(($OPTIND - 1))
+if [[ -z "$CONTROLLER" ]]; then
+    if [[ -n "$SSL" ]]; then
+        CONTROLLER=$(hostname -f)
+    else
+        CONTROLLER=127.0.0.1
+    fi
+fi
 
 case $1 in
     shongo-connector)
